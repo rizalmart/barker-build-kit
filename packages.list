@@ -406,3 +406,5 @@ kde-zeroconf
 kio-audiocd
 signon-ui-service
 signon-ui-qt
+kaccounts-integration
+kaccounts-providers

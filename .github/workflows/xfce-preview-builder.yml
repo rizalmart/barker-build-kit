@@ -164,7 +164,11 @@ jobs:
             squashfs-tools \
             zstd xz-utils \
             file patchelf \
-            python3 python3-gi
+            python3 python3-gi\
+            xsltproc \
+            libxml2-utils \
+            docbook-xsl \
+            docbook-xml
 
       # --------------------------------------------------
       # Rust

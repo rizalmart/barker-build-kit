@@ -1,0 +1,480 @@
+
+name: XFCE Preview Build SquashFS
+
+on:
+  workflow_dispatch:
+    inputs:
+      xfce_release:
+        description: "Official Xfce release bundle"
+        required: true
+        default: "4.22pre1"
+
+      build_type:
+        description: "Build configuration"
+        type: choice
+        options:
+          - release
+          - debug
+        default: release
+
+      compression:
+        description: "SquashFS compression"
+        type: choice
+        options:
+          - zstd
+          - xz
+          - gzip
+        default: zstd
+
+  push:
+    paths:
+      - ".github/workflows/build-xfce.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Xfce AMD64
+    runs-on: ubuntu-latest
+
+    container:
+      image: debian:sid
+
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      TZ: UTC
+
+      XFCE_RELEASE: ${{ inputs.xfce_release || '4.22pre1' }}
+      BUILD_TYPE: ${{ inputs.build_type || 'release' }}
+      COMPRESSION: ${{ inputs.compression || 'zstd' }}
+
+      PREFIX: /usr
+      LIBDIR: lib64
+
+      WORKDIR: /opt/xfce-build
+      SOURCE: /opt/xfce-build/source
+      STAGE: /opt/xfce-build/stage
+      BUNDLE: /opt/xfce-build/bundle
+
+    steps:
+
+      # --------------------------------------------------
+      # Architecture
+      # --------------------------------------------------
+
+      - name: Verify architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test "$(dpkg --print-architecture)" = amd64
+
+          echo "Architecture: AMD64"
+          gcc --version
+
+      # --------------------------------------------------
+      # Dependencies
+      # --------------------------------------------------
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          apt-get update
+
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            gcc g++ \
+            git \
+            curl wget ca-certificates \
+            pkg-config \
+            cmake \
+            ninja-build \
+            meson \
+            autoconf automake libtool \
+            gettext autopoint \
+            intltool \
+            libglib2.0-dev \
+            libgtk-3-dev \
+            libgtk-4-dev \
+            libgdk-pixbuf-2.0-dev \
+            libpango1.0-dev \
+            libcairo2-dev \
+            libatk1.0-dev \
+            libdbus-1-dev \
+            libdbus-glib-1-dev \
+            libwayland-dev \
+            wayland-protocols \
+            libxkbcommon-dev \
+            libx11-dev \
+            libxext-dev \
+            libxrender-dev \
+            libxrandr-dev \
+            libxinerama-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxfixes-dev \
+            libxcomposite-dev \
+            libxdamage-dev \
+            libxpresent-dev \
+            libxres-dev \
+            libxss-dev \
+            libxtst-dev \
+            libxkbfile-dev \
+            libdrm-dev \
+            libgbm-dev \
+            libegl-dev \
+            libgl-dev \
+            libinput-dev \
+            libseat-dev \
+            libudev-dev \
+            libpixman-1-dev \
+            libdisplay-info-dev \
+            libepoxy-dev \
+            libstartup-notification0-dev \
+            libwnck-3-dev \
+            libnotify-dev \
+            libxfce4util-dev \
+            libxfce4ui-2-dev \
+            libxfconf-0-dev \
+            libgarcon-1-0-dev \
+            libexo-2-0-dev \
+            libpcre2-dev \
+            libxml2-dev \
+            libxslt1-dev \
+            libmount-dev \
+            libpolkit-gobject-1-dev \
+            libupower-glib-dev \
+            libkeybinder-3.0-dev \
+            libsecret-1-dev \
+            libgudev-1.0-dev \
+            libasound2-dev \
+            libpulse-dev \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            libcanberra-gtk3-dev \
+            libfreetype-dev \
+            libfontconfig1-dev \
+            libjpeg-dev \
+            libpng-dev \
+            libtiff-dev \
+            xwayland \
+            xauth \
+            dbus-x11 \
+            seatd \
+            squashfs-tools \
+            zstd xz-utils \
+            file patchelf \
+            python3 python3-gi
+
+      # --------------------------------------------------
+      # Rust
+      # --------------------------------------------------
+
+      - name: Install Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          curl --proto '=https' --tlsv1.2 -sSf \
+            https://sh.rustup.rs | \
+            sh -s -- -y --profile minimal --default-toolchain stable
+
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+          export PATH="$HOME/.cargo/bin:$PATH"
+
+          rustc --version
+          cargo --version
+
+      # --------------------------------------------------
+      # Download official source bundle
+      # --------------------------------------------------
+
+      - name: Download Xfce source bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$WORKDIR" "$SOURCE" "$STAGE" "$BUNDLE"
+
+          URL="https://archive.xfce.org/xfce/${XFCE_RELEASE}/fat_tarballs/xfce-${XFCE_RELEASE}.tar.bz2"
+
+          echo "Downloading: $URL"
+
+          curl -fL --retry 3 \
+            "$URL" \
+            -o "$WORKDIR/xfce-source.tar.bz2"
+
+          echo "Extracting official Xfce source bundle..."
+
+          tar -xjf "$WORKDIR/xfce-source.tar.bz2" \
+            -C "$BUNDLE"
+
+          echo "Available source archives:"
+
+          find "$BUNDLE" -type f \
+            \( -name '*.tar.xz' \
+            -o -name '*.tar.bz2' \
+            -o -name '*.tar.gz' \
+            -o -name '*.tgz' \) \
+            | sort
+
+      # --------------------------------------------------
+      # Build environment
+      # --------------------------------------------------
+
+      - name: Configure build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p \
+            "$STAGE/usr/bin" \
+            "$STAGE/usr/lib64" \
+            "$STAGE/usr/share"
+
+          cat >> "$GITHUB_ENV" <<EOF
+          PKG_CONFIG_PATH=$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig
+          LD_LIBRARY_PATH=$STAGE/usr/lib64
+          EOF
+
+          cat > "$STAGE/XFCE-BUILD-INFO" <<EOF
+          Distribution: Debian Sid
+          Architecture: AMD64
+          Xfce release: $XFCE_RELEASE
+          Build type: $BUILD_TYPE
+          Prefix: /usr
+          Library directory: /usr/lib64
+          Source: Official Xfce fat tarballs
+          Build date: $(date -u)
+          EOF
+
+      # --------------------------------------------------
+      # Build function
+      # --------------------------------------------------
+
+      - name: Build Xfce components
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          export PATH="$HOME/.cargo/bin:$STAGE/usr/bin:$PATH"
+
+          export PKG_CONFIG_PATH="$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig"
+          export LD_LIBRARY_PATH="$STAGE/usr/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+          JOBS="$(nproc)"
+
+          build_component() {
+
+            NAME="$1"
+
+            echo "::group::Building $NAME"
+
+            # Find official upstream component tarball.
+
+            ARCHIVE="$(find "$BUNDLE" -type f \
+              \( -name "${NAME}-*.tar.xz" \
+              -o -name "${NAME}-*.tar.bz2" \
+              -o -name "${NAME}-*.tar.gz" \
+              -o -name "${NAME}-*.tgz" \) \
+              | sort -V | tail -n 1)"
+
+            if [ -z "$ARCHIVE" ]; then
+              echo "Missing upstream source archive: $NAME"
+              exit 1
+            fi
+
+            echo "Source archive: $ARCHIVE"
+
+            SRCDIR="$SOURCE/$NAME"
+
+            rm -rf "$SRCDIR"
+            mkdir -p "$SRCDIR"
+
+            tar -xf "$ARCHIVE" \
+              -C "$SRCDIR" \
+              --strip-components=1
+
+            cd "$SRCDIR"
+
+            # Meson
+
+            if [ -f meson.build ]; then
+
+              meson setup build \
+                --prefix="$PREFIX" \
+                --libdir="$LIBDIR" \
+                --buildtype="$BUILD_TYPE"
+
+              meson compile -C build -j "$JOBS"
+
+              DESTDIR="$STAGE" meson install -C build
+
+            # CMake
+
+            elif [ -f CMakeLists.txt ]; then
+
+              cmake -S . -B build \
+                -G Ninja \
+                -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+                -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+                -DCMAKE_INSTALL_LIBDIR="$LIBDIR"
+
+              cmake --build build --parallel "$JOBS"
+
+              DESTDIR="$STAGE" \
+                cmake --install build
+
+            # Autotools
+
+            elif [ -f configure ]; then
+
+              ./configure \
+                --prefix="$PREFIX" \
+                --libdir="/usr/$LIBDIR"
+
+              make -j"$JOBS"
+
+              make DESTDIR="$STAGE" install
+
+            else
+
+              echo "No supported release build system: $NAME"
+              exit 1
+
+            fi
+
+            echo "::endgroup::"
+          }
+
+          # ----------------------------------------------
+          # Xfce development tools
+          # ----------------------------------------------
+
+          build_component xfce4-dev-tools
+
+          # ----------------------------------------------
+          # Core libraries
+          # ----------------------------------------------
+
+          build_component libxfce4util
+          build_component xfconf
+          build_component libxfce4ui
+          build_component libxfce4windowing
+          build_component exo
+          build_component garcon
+
+          # ----------------------------------------------
+          # Window manager and desktop
+          # ----------------------------------------------
+
+          build_component xfwm4
+          build_component xfdesktop
+          build_component xfce4-panel
+          build_component xfce4-session
+          build_component xfce4-settings
+          build_component xfce4-appfinder
+
+          # ----------------------------------------------
+          # File manager and applications
+          # ----------------------------------------------
+
+          build_component tumbler
+          build_component thunar
+          build_component thunar-volman
+          build_component xfce4-terminal
+          build_component xfce4-notifyd
+          build_component xfce4-power-manager
+          build_component xfce4-screenshooter
+          build_component ristretto
+
+          # ----------------------------------------------
+          # Wayland compositor
+          # ----------------------------------------------
+
+          build_component xfwl4
+
+      # --------------------------------------------------
+      # Verification
+      # --------------------------------------------------
+
+      - name: Verify installation
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Checking directories..."
+
+          test -d "$STAGE/usr/bin"
+          test -d "$STAGE/usr/lib64"
+          test -d "$STAGE/usr/share"
+
+          echo "Checking xfwl4..."
+
+          if ! test -x "$STAGE/usr/bin/xfwl4"; then
+            echo "ERROR: xfwl4 executable missing"
+            find "$STAGE/usr" -iname '*xfwl4*'
+            exit 1
+          fi
+
+          echo "Checking ELF architecture..."
+
+          file "$STAGE/usr/bin/xfwl4"
+
+          file "$STAGE/usr/bin/xfwl4" | grep -q 'x86-64'
+
+          echo "Installed executables:"
+
+          find "$STAGE/usr/bin" -maxdepth 1 \
+            -type f -printf '%f\n' | sort
+
+          echo "Installed libraries:"
+
+          find "$STAGE/usr/lib64" \
+            -type f -name '*.so*' -printf '%p\n' | sort
+
+          echo "Checking Wayland session files..."
+
+          find "$STAGE/usr/share/wayland-sessions" \
+            -type f -print 2>/dev/null || true
+
+          echo "Build verification completed."
+
+      # --------------------------------------------------
+      # SquashFS
+      # --------------------------------------------------
+
+      - name: Create SquashFS image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          IMAGE="xfce-${XFCE_RELEASE}-amd64.squashfs"
+
+          mksquashfs "$STAGE" "$IMAGE" \
+            -comp "$COMPRESSION" \
+            -noappend \
+            -b 1M \
+            -processors "$(nproc)"
+
+          echo "SquashFS information:"
+
+          ls -lh "$IMAGE"
+          unsquashfs -s "$IMAGE"
+
+      # --------------------------------------------------
+      # Upload artifact
+      # --------------------------------------------------
+
+      - name: Upload SquashFS
+        uses: actions/upload-artifact@v4
+        with:
+          name: xfce-${{ inputs.xfce_release || '4.22pre1' }}-amd64
+          path: xfce-*.squashfs
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

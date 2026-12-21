@@ -138,8 +138,6 @@ jobs:
             libxfce4util-dev \
             libxfce4ui-2-dev \
             libxfconf-0-dev \
-            libgarcon-1-0-dev \
-            libexo-2-0-dev \
             libpcre2-dev \
             libxml2-dev \
             libxslt1-dev \

@@ -71,7 +71,6 @@ jobs:
           test "$(dpkg --print-architecture)" = amd64
 
           echo "Architecture: AMD64"
-          gcc --version
 
       # --------------------------------------------------
       # Dependencies

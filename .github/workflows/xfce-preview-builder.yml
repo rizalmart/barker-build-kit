@@ -114,7 +114,7 @@ jobs:
             libxinerama-dev \
             libxcursor-dev \
             libxi-dev \
-            libxfixes-dev \
+            ixes-dev \
             libxcomposite-dev \
             libxdamage-dev \
             libxpresent-dev \
@@ -135,9 +135,6 @@ jobs:
             libstartup-notification0-dev \
             libwnck-3-dev \
             libnotify-dev \
-            libxfce4util-dev \
-            libxfce4ui-2-dev \
-            libxfconf-0-dev \
             libpcre2-dev \
             libxml2-dev \
             libxslt1-dev \

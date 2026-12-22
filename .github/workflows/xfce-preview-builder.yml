@@ -169,7 +169,9 @@ jobs:
             gobject-introspection \
             libgirepository1.0-dev \
             libice-dev \
-            x11-xserver-utils
+            x11-xserver-utils \
+            libyaml-dev \
+            libgtk-layer-shell-dev
 
       # --------------------------------------------------
       # Rust
@@ -377,8 +379,11 @@ jobs:
           # Window manager and desktop
           # ----------------------------------------------
 
-          build_component xfce4-session
-          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arf /opt/xfce-build/stage/usr/* /usr/
+          for xfcmp in xfce4-session thunar
+          do
+            build_component $xfcmp 
+            [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arf /opt/xfce-build/stage/usr/* /usr/
+          done
           
           build_component xfwm4
           build_component xfdesktop
@@ -392,7 +397,6 @@ jobs:
           # ----------------------------------------------
 
           build_component tumbler
-          build_component thunar
           build_component thunar-volman
           build_component xfce4-terminal
           build_component xfce4-notifyd

@@ -168,7 +168,9 @@ jobs:
             xsltproc \
             libxml2-utils \
             docbook-xsl \
-            docbook-xml
+            docbook-xml \
+            gobject-introspection \
+            libgirepository1.0-dev
 
       # --------------------------------------------------
       # Rust

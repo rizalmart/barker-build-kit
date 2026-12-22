@@ -240,8 +240,8 @@ jobs:
             "$STAGE/usr/share"
 
           cat >> "$GITHUB_ENV" <<EOF
-          PKG_CONFIG_PATH=$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig
-          LD_LIBRARY_PATH=$STAGE/usr/lib64
+          PKG_CONFIG_PATH="$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig"
+          LD_LIBRARY_PATH="$STAGE/usr/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           C_INCLUDE_PATH="$STAGE/usr/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
           CPLUS_INCLUDE_PATH="$STAGE/usr/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
           EOF
@@ -271,7 +271,12 @@ jobs:
           export PKG_CONFIG_PATH="$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig"
           export LD_LIBRARY_PATH="$STAGE/usr/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export C_INCLUDE_PATH="$STAGE/usr/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
-          export CPLUS_INCLUDE_PATH="$STAGE/usr/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"  
+          export CPLUS_INCLUDE_PATH="$STAGE/usr/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+
+          export PKG_CONFIG_PATH="$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig"
+          export C_INCLUDE_PATH="$STAGE/usr/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+          export CPLUS_INCLUDE_PATH="$STAGE/usr/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+          export LD_LIBRARY_PATH="$STAGE/usr/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"          
 
           JOBS="$(nproc)"
 

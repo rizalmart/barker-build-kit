@@ -171,7 +171,8 @@ jobs:
             libice-dev \
             x11-xserver-utils \
             libyaml-dev \
-            libgtk-layer-shell-dev
+            libgtk-layer-shell-dev \
+            libgstreamer1.0-dev
 
       # --------------------------------------------------
       # Rust

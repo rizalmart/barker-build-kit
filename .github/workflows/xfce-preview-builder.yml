@@ -374,14 +374,14 @@ jobs:
           build_component exo
           build_component garcon
 
-          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsf /opt/xfce-build/stage/usr/* /usr/
+          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arf /opt/xfce-build/stage/usr/* /usr/
 
           # ----------------------------------------------
           # Window manager and desktop
           # ----------------------------------------------
 
           build_component xfce4-session
-          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsf /opt/xfce-build/stage/usr/* /usr/
+          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arf /opt/xfce-build/stage/usr/* /usr/
           
           build_component xfwm4
           build_component xfdesktop

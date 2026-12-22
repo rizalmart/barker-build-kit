@@ -114,7 +114,7 @@ jobs:
             libxinerama-dev \
             libxcursor-dev \
             libxi-dev \
-            ixes-dev \
+            libxfixes-dev \
             libxcomposite-dev \
             libxdamage-dev \
             libxpresent-dev \

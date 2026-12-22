@@ -170,7 +170,8 @@ jobs:
             docbook-xsl \
             docbook-xml \
             gobject-introspection \
-            libgirepository1.0-dev
+            libgirepository1.0-dev \
+            x11-iceauth
 
       # --------------------------------------------------
       # Rust

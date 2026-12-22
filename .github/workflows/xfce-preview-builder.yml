@@ -357,6 +357,17 @@ jobs:
 
             fi
 
+            [ $? -ne 0 ]; then
+
+            echo "::group::xfce4-session build failure details"
+        
+            grep -n -B 10 -A 15 -E \
+              'error:|fatal error:|undefined reference|No such file|not found|FAILED:' \
+              "$WORKSPACE/xfce4-session-build.log" || true
+        
+            echo "::endgroup::"
+            exit 1
+
             echo "::endgroup::"
           }
 
@@ -377,14 +388,14 @@ jobs:
           build_component exo
           build_component garcon
 
-          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsn /opt/xfce-build/stage/usr/* /usr/
+          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsf /opt/xfce-build/stage/usr/* /usr/
 
           # ----------------------------------------------
           # Window manager and desktop
           # ----------------------------------------------
 
           build_component xfce4-session
-          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsn /opt/xfce-build/stage/usr/* /usr/
+          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsf /opt/xfce-build/stage/usr/* /usr/
           
           build_component xfwm4
           build_component xfdesktop

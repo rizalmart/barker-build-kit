@@ -367,15 +367,12 @@ jobs:
           # Core libraries
           # ----------------------------------------------
 
-          build_component libxfce4util
-          build_component xfconf
-          build_component libxfce4ui
-          build_component libxfce4windowing
-          build_component exo
-          build_component garcon
-
-          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arf /opt/xfce-build/stage/usr/* /usr/
-
+          for xfcmp in libxfce4util xfconf libxfce4ui libxfce4windowing exo garcon
+          do
+            build_component $xfcmp
+            [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arf /opt/xfce-build/stage/usr/* /usr/
+          done
+          
           # ----------------------------------------------
           # Window manager and desktop
           # ----------------------------------------------

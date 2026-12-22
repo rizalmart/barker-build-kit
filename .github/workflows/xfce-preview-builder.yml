@@ -24,7 +24,7 @@ on:
           - zstd
           - xz
           - gzip
-        default: zstd
+        default: xz
 
   push:
     paths:
@@ -386,10 +386,13 @@ jobs:
           # Window manager and desktop
           # ----------------------------------------------
 
+          build_component xfce4-session
+          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsn /opt/xfce-build/stage/usr/* /usr/
+          
           build_component xfwm4
           build_component xfdesktop
           build_component xfce4-panel
-          build_component xfce4-session
+          
           build_component xfce4-settings
           build_component xfce4-appfinder
 

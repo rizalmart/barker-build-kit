@@ -380,6 +380,8 @@ jobs:
           build_component exo
           build_component garcon
 
+          [ -d /opt/xfce-build/stage/usr/include/ ] && cp -arsn /opt/xfce-build/stage/usr/include/* /usr/include/
+
           # ----------------------------------------------
           # Window manager and desktop
           # ----------------------------------------------

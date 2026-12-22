@@ -354,17 +354,6 @@ jobs:
 
             fi
 
-            [ $? -ne 0 ]; then
-
-            echo "::group::xfce4-session build failure details"
-        
-            grep -n -B 10 -A 15 -E \
-              'error:|fatal error:|undefined reference|No such file|not found|FAILED:' \
-              "$WORKSPACE/xfce4-session-build.log" || true
-        
-            echo "::endgroup::"
-            exit 1
-
             echo "::endgroup::"
           }
 

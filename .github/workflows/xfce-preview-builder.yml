@@ -242,6 +242,8 @@ jobs:
           cat >> "$GITHUB_ENV" <<EOF
           PKG_CONFIG_PATH=$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig
           LD_LIBRARY_PATH=$STAGE/usr/lib64
+          C_INCLUDE_PATH="$STAGE/usr/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+          CPLUS_INCLUDE_PATH="$STAGE/usr/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
           EOF
 
           cat > "$STAGE/XFCE-BUILD-INFO" <<EOF
@@ -268,6 +270,8 @@ jobs:
 
           export PKG_CONFIG_PATH="$STAGE/usr/lib64/pkgconfig:$STAGE/usr/share/pkgconfig"
           export LD_LIBRARY_PATH="$STAGE/usr/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export C_INCLUDE_PATH="$STAGE/usr/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+          export CPLUS_INCLUDE_PATH="$STAGE/usr/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"  
 
           JOBS="$(nproc)"
 

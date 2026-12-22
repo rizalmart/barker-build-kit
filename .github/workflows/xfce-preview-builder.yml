@@ -172,7 +172,10 @@ jobs:
             x11-xserver-utils \
             libyaml-dev \
             libgtk-layer-shell-dev \
-            libgstreamer1.0-dev
+            libgstreamer1.0-dev \
+            gstreamer1.0-plugins-bad
+            gstreamer1.0-plugins-good
+            gstreamer1.0-plugins-base
 
       # --------------------------------------------------
       # Rust

@@ -408,3 +408,5 @@ signon-ui-service
 signon-ui-qt
 kaccounts-integration
 kaccounts-providers
+iputils-ping
+libnss-mdns

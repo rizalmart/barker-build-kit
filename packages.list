@@ -410,3 +410,5 @@ kaccounts-providers
 iputils-ping
 libnss-mdns
 gnome-network-displays
+gcdemu
+cdemu-client
